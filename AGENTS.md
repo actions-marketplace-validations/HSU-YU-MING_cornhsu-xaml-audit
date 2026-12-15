@@ -120,11 +120,46 @@ Markdown 的第 3 行只拿來填表格給人看。
   第 2 條憲法長在資料上就是這個樣子。
   要讓那一欄真的有判定，上游得讓寬度重算得出來（合成字型的度量檔，或真量出來的數字）；兩條都刻意不做：
   一條會把工具專屬的檔案塞進共用樣本，一條會把樣本綁在某台機器的字型版本上。
-  ⚠ 這張表改了，兩個抄了副本的 repo（XamlContrast 的 `samples/shared-screens/`、
-  XamlA11y 的 `samples/shared-recordings/`）的漂移把關會紅到它們跟著換 —— 那是設計好的，不是故障。
-- **政策不進畫面資料。** schema 把 `policy`、`ellipsisAllowed`、`singleLine` 明文擋掉（`false`），
-  省略與例外寫在 `samples/screens/expectations.json` 這種「這個 repo 說的預期」裡，由審查決定。
-  讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
+  ⚠ 這張表改了，四支消費端的漂移把關都會紅到它們跟著換（副本都在
+  `samples/shared-screens/`，四支同一個路徑）—— 那是設計好的，不是故障。
+  ⚠ **四支都有 `scripts/verify-shared-format.sh`，而它逐位元組比三個檔**：
+  `schemas/screen.schema.json`、`schemas/scenario.schema.json` 與 `samples/screens/expectations.json`。
+  **要比哪幾份樣本不在那三行裡**，是從上游這張表自己的鍵讀出來的（刻意不手寫：手寫清單的下場是
+  上游多一份樣本 → 這張表紅一次 → 有人重抄一遍 → 綠了 → 那份新樣本靜靜地不在任何一支裡，
+  而且不會再有任何東西紅）。所以**動這張表或任一份綱要就是四支一起紅**。
+  ⚠ **`schemas/scenario.schema.json` 2026-12-15 補進那三行了**（四支一起，跟抄新綱要同一次工，
+  就是上面說的「補它要同時改四支的腳本」）。在那之前它沒有任何一支在盯，只有上游自己的
+  `tests/run.sh` 在守。變異驗過：弄壞任一支的本機副本，它的把關剛好報一筆 DRIFT。
+  ⚠ **行尾要釘**：XamlContrast 與 XamlFit 的 `.gitattributes` 原本逐檔列
+  `schemas/screen.schema.json`，所以新綱要沒被釘成 LF —— Windows 重新 clone 之後它是 CRLF、
+  逐位元組比對假紅，而那個紅燈長得跟「上游真的改了格式」一模一樣。兩支已改成 `schemas/*.json`；
+  **以後上游再加一份綱要不必再動它們**（XamlKeys 與 XamlA11y 本來就是全域 `eol=lf`）。
+- **政策不進畫面資料，而情境清單現在有綱要了。** `screen.schema.json` 把 `policy`、`ellipsisAllowed`、
+  `singleLine`、`textContrast` 明文擋掉（`false`）；政策住在 `samples/screens/expectations.json` 這種
+  版控裡的情境清單，改它要過 PR review。讓產出端自己宣告例外，等於讓被量的人決定自己過不過。
+  - **情境清單的綱要是 `schemas/scenario.schema.json`**（`scenarioFormatVersion` 1，讀取器
+    `scripts/scenario.mjs`）。在這之前它只有散文，所以「政策住在版控裡」有地方住、沒有東西守。
+  - ⚠ **光拿綱要比對不夠，而且這不是偷懶**：五支驗證器（這支加四份手寫的 C# 副本）都沒有實作
+    `additionalProperties` 與 `patternProperties`，而 `controls` 與 `samples` 的鍵是任意的。
+    那兩段的形狀與「不認得的鍵要拒收」一律寫在程式裡。寫進綱要會被默默略過。
+  - ⚠ **政策鍵打錯字一定要是輸入錯誤。** 往嚴格那邊錯不是沒事：審查者明明核准了一個豁免、閘門卻
+    照樣開火，那是一個**關不掉的假警報**，而那種閘門會被關掉（憲法第 4 條）。
+  - **`controls[id].textContrast`**（`required`／`non-text`／`exempt-inactive`／`exempt-decorative`／
+    `exempt-logotype`，預設與缺值一律 `required`）補的是 XamlContrast 在量測入口無話可說的洞：
+    量測入口只拿得到像素與一個控制項 id，分不出圖示字型與文字、看不到停用態觸發器、看不到壓抑註解。
+    **量過**：兩個真 App 光靠停用態豁免的就有 37 與 20 組，走量測入口全部會變成硬 fail。
+  - ⚠ **三種 exempt 不要收斂成一個**：該做的事一樣，**可信度不一樣** —— PR review 是唯一的執行機制，
+    而商標字樣寫 `exempt-logotype` 講得通、按鈕文字寫 `exempt-decorative` 就該被擋下來。
+  - ⚠ **XamlKeys 那一半刻意沒做，不是漏掉**：「這個鍵允許查不到嗎」沒有欄位。那支工具自己的規則是
+    「一次量到的查找失敗只有 fail 一級，畫面用了備援值不是減輕的理由」，從上游加一格豁免等於推翻它；
+    而且語料與自家樣本裡一個需要它的案例都沒有。**沒有實查證據就不定欄位**（憲法第 3 條）。
+    ⚠ 四件套工作清單原本把這一格跟對比那一格並列成「同一個卡點」，那是錯的。
+  - ⚠ **`controls` 那一段 XamlContrast 與 XamlKeys 目前都還沒讀**（它們只讀 `scenario` 與
+    `requiredControls`），所以上游加了欄位之後**消費端那一半是另一件事**。
+- **`actualWidth` 與 `actualHeight` 名字對稱、意思不對稱**（綱要的 `description` 這一版才補上）：
+  前者是螢幕上看得到多寬（祖先交集），後者是文字自己排出來的高。兩支產出端都靠一整段註解才沒寫錯，
+  而第一支真的錯過兩次。**`availableHeight` 是新增的選填欄位**，才是 `actualWidth` 真正的垂直對應。
+  消費端需要它而找不到時要說出來，**不可以退回 `actualHeight`** —— 那會永遠算成「剛好放得下」。
 - **量不到不能長得像量到了。** `readFailed`／`notObserved` 的變體把 `name`、`role`、`capture` 擋掉，
   讀失敗的無障礙資料沒有地方塞一個名字進來。焦點要有正向對照（`indicatorVisible: true`）與等待紀錄才算觀測到。
 - **一組只採同一次 attempt 的完整產物。** artifact 名字帶 `run_attempt`，重跑不會把兩次的結果混在一起；
