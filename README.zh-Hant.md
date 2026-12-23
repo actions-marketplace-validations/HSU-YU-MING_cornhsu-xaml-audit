@@ -14,17 +14,17 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.3.0
+  - uses: HSU-YU-MING/cornhsu-xaml-audit@v0.4.0
     with:
       root: src
 ```
 
 | 工具 | 問的問題 | 版本 |
 |---|---|---|
-| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.1.1 |
+| [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | 看不看得清楚（顏色對比） | 2.2.0 |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | 找不找得到（資源鍵） | 0.6.0 |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.15.0 |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.4.0 |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | 裝不裝得下（翻譯的字） | 0.16.0 |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | 按不按得到、念不念得出來 | 0.5.0 |
 
 這個 repo 自己不檢查任何東西：依序跑四支自己的 Action（版本就是上面那些），把報告合成一則留言。
 釘這個 Action 的一個 tag，就等於釘住四支。每一支照樣把問題標在那一行；前一支紅了，後面的照跑；最後只要有一支沒過就擋。
@@ -39,18 +39,20 @@ steps:
 |---|---|---|---|
 | [XamlContrast](https://github.com/HSU-YU-MING/cornhsu-xamlcontrast) | WPF、WinUI／UWP、Avalonia、.NET MAUI | — | Xamarin.Forms |
 | [XamlKeys](https://github.com/HSU-YU-MING/cornhsu-xamlkeys) | WPF、WinUI／UWP、Avalonia、Xamarin.Forms、.NET MAUI | — | — |
-| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、Avalonia（FluentTheme，宣告預設字型之後） | — | WinUI／UWP、.NET MAUI、Xamarin.Forms |
-| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP | Avalonia（名稱那四組） | .NET MAUI、Xamarin.Forms |
+| [XamlFit](https://github.com/HSU-YU-MING/cornhsu-xamlfit) | WPF、WinUI 3（專案檔引用 Windows App SDK）、UWP（系統樣式，或在 App.xaml 合併的 WinUI 2.7／2.8；別的 WinUI 2 版本點名、不稽核）、Avalonia（FluentTheme、SimpleTheme、SemiTheme，宣告預設字型之後；SemiTheme 只在字型是 Inter 時） | — | .NET MAUI、Xamarin.Forms |
+| [XamlA11y](https://github.com/HSU-YU-MING/cornhsu-xamla11y) | WPF、WinUI／UWP、Avalonia（它量過的主題）、.NET MAUI（在 Windows 上量的） | — | Xamarin.Forms |
 
 **「點名、不稽核」是一種結果，不是報告裡的一個缺口。** 那些檔案會被逐一列出來，
 所以「這個我們沒看」永遠不會被讀成「我們看過了，沒問題」。
 
 **中間那一欄是給「一個框架只有部分規則在跑」的工具用的誠實答案**：
-寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。XamlA11y 的 Avalonia 現在就在那一欄：
-名稱那四組對著 Avalonia 本身量過、會在 Avalonia 的檔上跑，其餘七組不跑，所以整包都是 Avalonia 的專案
-照樣回 exit 3，報告會講哪幾組跑了。XamlA11y 的 WinUI 到 0.3 也在那一欄；0.4.0 起它每一組都對真的 WinUI 視窗量過、都在 WinUI 的檔上跑，而且那些檔算進「分析得到的」那一份。
-整包都是 WinUI 的專案不會再因為「它是 WinUI」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
-低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在 WinUI 上跑，看 `xamla11y rules`：
+寫成「點名、不稽核」是少講了量過的東西，寫進「讀得懂」又是多講。現在沒有人在那一欄。
+XamlA11y 的 WinUI 到 0.3 在那一欄，之後是它的 Avalonia（那時只有名稱那四組在 Avalonia 的檔上跑）。
+現在它每一組都對每個框架真的視窗量過、都在那些檔上跑，工具自己會講的限制有兩條：
+Avalonia 的檔只在它量過的主題底下判、也只有那些算進「分析得到的」那一份（套別的主題的列為「不判」，絕不算「通過」）；.NET MAUI 只在 Windows 上量過，
+所以往上最近的專案檔以 Windows 為目標，那些檔才算進「分析得到的」那一份。
+整包都是這些框架的專案不會再因為「它是那個框架」而回 exit 3 —— 只會跟任何專案一樣，在判得出來的比例
+低於 `--min-coverage`（預設 60%）時回 exit 3。哪幾組在哪個框架上跑，看 `xamla11y rules`：
 那份清單是工具自己算出來的，以它為準。
 
 四支讀得不一樣多，不是因為有人偷懶。**XamlKeys 五種全讀**，是因為「一個資源鍵怎麼解析」
@@ -70,9 +72,9 @@ steps:
 第一次跑，每一支都會有東西要報。各記一份 baseline 放進 repo，之後只擋新增的：
 
 ```bash
-dotnet tool install -g Cornhsu.XamlContrast --version 2.1.1 && xamlcontrast src --write-baseline contrast-baseline.json
+dotnet tool install -g Cornhsu.XamlContrast --version 2.2.0 && xamlcontrast src --write-baseline contrast-baseline.json
 dotnet tool install -g Cornhsu.XamlKeys --version 0.6.0      && xamlkeys src --write-baseline keys-baseline.json
-dotnet tool install -g Cornhsu.XamlA11y --version 0.4.0      && xamla11y audit src --write-baseline a11y-baseline.json
+dotnet tool install -g Cornhsu.XamlA11y --version 0.5.0      && xamla11y audit src --write-baseline a11y-baseline.json
 ```
 
 ```yaml
